@@ -1,0 +1,1164 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UltraPbxSimulator — Виртуальная АТС и VoIP-симулятор для Windows</title>
+  <meta name="description" content="UltraPbxSimulator — виртуальная АТС и VoIP-симулятор для Windows с ИИ-ассистентом, Scratch-конструктором IVR, TTS/Fish Audio и поддержкой MicroSIP." />
+  <style>
+    :root {
+      --bg-0: #0f111a;
+      --bg-1: #141420;
+      --bg-card: rgba(24, 26, 40, 0.82);
+      --bg-card-solid: #181a28;
+      --bg-elev: #1f2235;
+      --border: rgba(99, 132, 255, 0.16);
+      --border-soft: rgba(255, 255, 255, 0.08);
+      --text: #eaeef7;
+      --muted: #9aa4be;
+      --blue: #2f81f7;
+      --indigo: #6384ff;
+      --green: #22ff62;
+      --amber: #f59e0b;
+      --radius: 16px;
+      --radius-sm: 10px;
+      --maxw: 1140px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      background-color: var(--bg-0);
+      color: var(--text);
+      line-height: 1.55;
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Subtle grid & blue-violet ambient glow */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      background-image:
+        linear-gradient(rgba(99, 132, 255, 0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(99, 132, 255, 0.045) 1px, transparent 1px);
+      background-size: 44px 44px;
+      mask-image: radial-gradient(ellipse 80% 70% at 50% 20%, #000 35%, transparent 100%);
+      -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 20%, #000 35%, transparent 100%);
+    }
+
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background:
+        radial-gradient(640px 420px at 14% 12%, rgba(47, 129, 247, 0.22), transparent 65%),
+        radial-gradient(560px 380px at 86% 18%, rgba(99, 132, 255, 0.2), transparent 65%),
+        radial-gradient(500px 340px at 55% 88%, rgba(47, 129, 247, 0.1), transparent 70%);
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .container {
+      width: 100%;
+      max-width: var(--maxw);
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Navbar */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      background: rgba(15, 17, 26, 0.72);
+      border-bottom: 1px solid var(--border-soft);
+    }
+
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 68px;
+      gap: 16px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.05rem;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, var(--blue), var(--indigo));
+      box-shadow: 0 6px 20px rgba(47, 129, 247, 0.35);
+      flex-shrink: 0;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 26px;
+      font-size: 0.93rem;
+      color: var(--muted);
+    }
+
+    .nav-links a {
+      transition: color 0.18s ease;
+    }
+
+    .nav-links a:hover {
+      color: var(--text);
+    }
+
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .lang-switch {
+      display: inline-flex;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-soft);
+      border-radius: 999px;
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .lang-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .lang-btn.active {
+      background: linear-gradient(135deg, var(--blue), var(--indigo));
+      color: #fff;
+      box-shadow: 0 2px 10px rgba(47, 129, 247, 0.35);
+    }
+
+    /* Hero */
+    .hero {
+      padding: 68px 0 56px;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.04fr 0.96fr;
+      gap: 44px;
+      align-items: center;
+    }
+
+    .version-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(47, 129, 247, 0.12);
+      border: 1px solid rgba(99, 132, 255, 0.35);
+      color: #b7cdff;
+      font-size: 0.84rem;
+      font-weight: 600;
+      margin-bottom: 20px;
+    }
+
+    .badge-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #38e584;
+      box-shadow: 0 0 10px rgba(56, 229, 132, 0.8);
+    }
+
+    .hero h1 {
+      font-size: clamp(2.25rem, 4.4vw, 3.45rem);
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+      font-weight: 800;
+      margin-bottom: 18px;
+      background: linear-gradient(180deg, #ffffff 0%, #c6d4f7 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .hero-desc {
+      font-size: 1.08rem;
+      color: var(--muted);
+      max-width: 530px;
+      margin-bottom: 28px;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      font-size: 0.96rem;
+      font-weight: 600;
+      padding: 13px 22px;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: transform 0.16s ease, box-shadow 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .btn:hover {
+      transform: translateY(-1px);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--blue), var(--indigo));
+      color: #fff;
+      box-shadow: 0 10px 28px rgba(47, 129, 247, 0.36);
+    }
+
+    .btn-primary:hover {
+      box-shadow: 0 12px 34px rgba(47, 129, 247, 0.5);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.05);
+      border-color: var(--border-soft);
+      color: var(--text);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.09);
+      border-color: rgba(99, 132, 255, 0.4);
+    }
+
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .hero-meta span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* App Window Mockup */
+    .preview-shell {
+      background: linear-gradient(180deg, #1b1d2e 0%, #141624 100%);
+      border: 1px solid rgba(99, 132, 255, 0.26);
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow:
+        0 26px 70px rgba(0, 0, 0, 0.55),
+        0 0 60px rgba(47, 129, 247, 0.14);
+    }
+
+    .win-titlebar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 14px;
+      background: #121420;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .win-dots {
+      display: flex;
+      gap: 7px;
+    }
+
+    .win-dots i {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: block;
+    }
+
+    .win-dots i:nth-child(1) { background: #ff5f57; }
+    .win-dots i:nth-child(2) { background: #febc2e; }
+    .win-dots i:nth-child(3) { background: #28c840; }
+
+    .win-status {
+      color: #38e584;
+      font-family: "Cascadia Code", Consolas, monospace;
+      font-size: 0.72rem;
+    }
+
+    .win-tabs {
+      display: flex;
+      gap: 4px;
+      padding: 10px 12px 0;
+      background: #161826;
+      border-bottom: 1px solid rgba(99, 132, 255, 0.2);
+      overflow: hidden;
+    }
+
+    .win-tab {
+      font-size: 0.72rem;
+      padding: 7px 11px;
+      border-radius: 8px 8px 0 0;
+      color: #9ba5c0;
+      background: transparent;
+      white-space: nowrap;
+      border: 1px solid transparent;
+      border-bottom: none;
+    }
+
+    .win-tab.active {
+      color: #fff;
+      font-weight: 600;
+      background: #23263a;
+      border-color: rgba(99, 132, 255, 0.28);
+      border-top: 2px solid var(--indigo);
+    }
+
+    .win-body {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .wave-card {
+      background: #111320;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .wave-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .wave-head strong {
+      color: #dbe6ff;
+      font-weight: 600;
+    }
+
+    .wave-bars {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      height: 54px;
+    }
+
+    .wave-bars span {
+      flex: 1;
+      border-radius: 99px;
+      background: linear-gradient(180deg, #6384ff, #2f81f7);
+      opacity: 0.85;
+      animation: pulseWave 1.6s ease-in-out infinite;
+    }
+
+    .wave-bars span:nth-child(2n) { animation-delay: 0.18s; background: linear-gradient(180deg, #7aa2ff, #38bdf8); }
+    .wave-bars span:nth-child(3n) { animation-delay: 0.36s; }
+    .wave-bars span:nth-child(4n) { animation-delay: 0.54s; }
+    .wave-bars span:nth-child(5n) { animation-delay: 0.72s; }
+
+    @keyframes pulseWave {
+      0%, 100% { transform: scaleY(0.45); opacity: 0.6; }
+      50% { transform: scaleY(1); opacity: 1; }
+    }
+
+    .soundpad-card {
+      background: #16192a;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 12px;
+      padding: 11px;
+    }
+
+    .sp-label {
+      font-size: 0.73rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+
+    .sp-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 7px;
+    }
+
+    .sp-btn {
+      font-size: 0.68rem;
+      font-weight: 600;
+      text-align: center;
+      padding: 8px 5px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: #eef2ff;
+      background: #23273d;
+    }
+
+    .sp-btn.blue { background: rgba(47, 129, 247, 0.25); border-color: rgba(47, 129, 247, 0.5); }
+    .sp-btn.purple { background: rgba(139, 92, 246, 0.25); border-color: rgba(139, 92, 246, 0.5); }
+    .sp-btn.amber { background: rgba(245, 158, 11, 0.22); border-color: rgba(245, 158, 11, 0.45); }
+    .sp-btn.red { background: rgba(239, 68, 68, 0.22); border-color: rgba(239, 68, 68, 0.45); }
+
+    .terminal {
+      background: #060c08;
+      border: 1px solid rgba(34, 255, 98, 0.2);
+      border-radius: 12px;
+      padding: 11px 12px;
+      font-family: "Cascadia Code", Consolas, "Courier New", monospace;
+      font-size: 0.71rem;
+      line-height: 1.55;
+      color: var(--green);
+      overflow: hidden;
+    }
+
+    .terminal .dim { color: #1ea34a; }
+    .terminal .warn { color: #7dff9f; }
+
+    /* Sections */
+    .section {
+      padding: 40px 0 28px;
+    }
+
+    .section-title {
+      font-size: 1.6rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+
+    .section-sub {
+      color: var(--muted);
+      font-size: 0.98rem;
+      margin-bottom: 24px;
+    }
+
+    /* Feature cards */
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      transition: transform 0.18s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-3px);
+      border-color: rgba(99, 132, 255, 0.42);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+    }
+
+    .card-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      margin-bottom: 16px;
+      font-size: 1.3rem;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .ic-orange { background: rgba(245, 158, 11, 0.18); color: #fbbf24; }
+    .ic-blue { background: rgba(47, 129, 247, 0.2); color: #60a5fa; }
+    .ic-purple { background: rgba(139, 92, 246, 0.2); color: #c084fc; }
+
+    .card h3 {
+      font-size: 1.08rem;
+      margin-bottom: 8px;
+      color: #f3f6fc;
+    }
+
+    .card p {
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+
+    /* Release notes block */
+    .release-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 26px 28px;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+
+    .release-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 16px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid var(--border-soft);
+    }
+
+    .release-head h2 {
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+
+    .release-tag-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(99, 132, 255, 0.16);
+      border: 1px solid rgba(99, 132, 255, 0.35);
+      color: #c7d6ff;
+    }
+
+    .release-body {
+      font-size: 0.94rem;
+      color: #d7deee;
+      line-height: 1.65;
+    }
+
+    .release-body h3 {
+      font-size: 1.05rem;
+      color: #9ec0ff;
+      margin: 14px 0 6px;
+    }
+
+    .release-body h4 {
+      font-size: 0.96rem;
+      color: #b7cdff;
+      margin: 12px 0 4px;
+    }
+
+    .release-body ul {
+      padding-left: 20px;
+      margin: 6px 0 10px;
+    }
+
+    .release-body li {
+      margin-bottom: 4px;
+    }
+
+    .release-body p {
+      margin-bottom: 8px;
+    }
+
+    .release-body code {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 5px;
+      padding: 1px 6px;
+      font-family: "Cascadia Code", Consolas, monospace;
+      font-size: 0.86em;
+      color: #a5d8ff;
+    }
+
+    .release-foot {
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-soft);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .release-foot a {
+      color: #82b4ff;
+      font-weight: 600;
+    }
+
+    .release-foot a:hover {
+      text-decoration: underline;
+    }
+
+    /* Footer */
+    footer {
+      margin-top: 46px;
+      padding: 26px 0 38px;
+      border-top: 1px solid var(--border-soft);
+      color: var(--muted);
+      font-size: 0.86rem;
+    }
+
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .footer-inner a:hover {
+      color: var(--text);
+    }
+
+    /* Responsive */
+    @media (max-width: 960px) {
+      .hero-grid {
+        grid-template-columns: 1fr;
+        gap: 32px;
+      }
+
+      .features-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .hero {
+        padding: 46px 0 36px;
+      }
+    }
+
+    @media (max-width: 680px) {
+      .nav-links {
+        display: none;
+      }
+
+      .sp-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .hero-actions .btn {
+        width: 100%;
+      }
+
+      .release-card {
+        padding: 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Navbar -->
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="#">
+        <span class="brand-icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z"/>
+          </svg>
+        </span>
+        <span>UltraPbxSimulator</span>
+      </a>
+
+      <nav class="nav-links">
+        <a href="#features" data-i18n="nav_features">Возможности</a>
+        <a href="#preview" data-i18n="nav_preview">Скриншот</a>
+        <a href="#changelog" data-i18n="nav_changelog">Что нового</a>
+        <a href="https://github.com/nikitichtopovich7-sys/UltraPbxSimulator" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+
+      <div class="nav-right">
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button class="lang-btn active" id="btnLangRu" type="button">RU</button>
+          <button class="lang-btn" id="btnLangUa" type="button">UA</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero -->
+    <section class="hero" id="preview">
+      <div class="container hero-grid">
+        <div>
+          <div class="version-badge">
+            <span class="badge-dot" aria-hidden="true"></span>
+            <span id="heroVersionBadge">v2.0 Beta 7.1</span>
+          </div>
+
+          <h1>UltraPbxSimulator</h1>
+
+          <p class="hero-desc" data-i18n="hero_desc">
+            Виртуальная АТС и VoIP-симулятор для Windows с ИИ-ассистентом, Scratch-конструктором IVR, TTS / Fish Audio и полной поддержкой MicroSIP.
+          </p>
+
+          <div class="hero-actions">
+            <a id="btnDownload" class="btn btn-primary" href="https://github.com/nikitichtopovich7-sys/UltraPbxSimulator/releases" target="_blank" rel="noopener">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="7 10 12 15 17 10"/>
+                <line x1="12" y1="15" x2="12" y2="3"/>
+              </svg>
+              <span id="btnDownloadText">Скачать v2.0 Beta 7.1</span>
+            </a>
+
+            <a class="btn btn-secondary" href="https://github.com/nikitichtopovich7-sys/UltraPbxSimulator" target="_blank" rel="noopener">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.11.78-.25.78-.55 0-.27-.01-1.17-.02-2.13-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.02 1.75 2.68 1.25 3.33.95.1-.74.4-1.25.72-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.17 1.18a10.9 10.9 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.14 0 1.55-.01 2.79-.01 3.17 0 .31.21.67.79.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/>
+              </svg>
+              <span>GitHub</span>
+            </a>
+          </div>
+
+          <div class="hero-meta">
+            <span data-i18n="meta_os">Windows 7 / 10 / 11 (.NET 4.x)</span>
+            <span data-i18n="meta_sip">SIP / RTP (PCMU / PCMA)</span>
+            <span data-i18n="meta_lang">RU / UA • Dark Mode</span>
+          </div>
+        </div>
+
+        <!-- Stylized Dark App Window Preview -->
+        <div class="preview-shell" aria-label="UltraPbxSimulator UI Preview">
+          <div class="win-titlebar">
+            <div class="win-dots"><i></i><i></i><i></i></div>
+            <span>UltraPbxSimulator</span>
+            <span class="win-status">● 127.0.0.1:5060</span>
+          </div>
+
+          <div class="win-tabs">
+            <span class="win-tab" data-i18n="tab_1">1. Аккаунты</span>
+            <span class="win-tab active" data-i18n="tab_2">2. Пульт звонков</span>
+            <span class="win-tab" data-i18n="tab_3">3. IVR Scratch</span>
+            <span class="win-tab" data-i18n="tab_4">4. Монитор</span>
+            <span class="win-tab" data-i18n="tab_5">5. ИИ</span>
+          </div>
+
+          <div class="win-body">
+            <div class="wave-card">
+              <div class="wave-head">
+                <strong data-i18n="wave_title">Активный RTP-поток • PCMU 8000 Hz</strong>
+                <span>00:42</span>
+              </div>
+              <div class="wave-bars" aria-hidden="true">
+                <span style="height:28%"></span>
+                <span style="height:64%"></span>
+                <span style="height:42%"></span>
+                <span style="height:88%"></span>
+                <span style="height:56%"></span>
+                <span style="height:96%"></span>
+                <span style="height:70%"></span>
+                <span style="height:48%"></span>
+                <span style="height:82%"></span>
+                <span style="height:62%"></span>
+                <span style="height:90%"></span>
+                <span style="height:38%"></span>
+                <span style="height:74%"></span>
+                <span style="height:52%"></span>
+                <span style="height:86%"></span>
+                <span style="height:44%"></span>
+                <span style="height:68%"></span>
+                <span style="height:34%"></span>
+              </div>
+            </div>
+
+            <div class="soundpad-card">
+              <div class="sp-label" data-i18n="sp_title">Быстрые звуки (Саундпад в линию)</div>
+              <div class="sp-grid">
+                <div class="sp-btn purple" data-i18n="sp_1">Помехи</div>
+                <div class="sp-btn blue" data-i18n="sp_2">Гудки</div>
+                <div class="sp-btn amber" data-i18n="sp_3">DTMF</div>
+                <div class="sp-btn red" data-i18n="sp_4">Сброс</div>
+              </div>
+            </div>
+
+            <div class="terminal">
+              <div><span class="dim">[22:41:08]</span> [SIP] REGISTER 100@127.0.0.1:5060 → 200 OK</div>
+              <div><span class="dim">[22:41:14]</span> [CALL] INVITE → 1234 (Bank PIN IVR)</div>
+              <div><span class="warn">[22:41:16]</span> [RTP] TX active → 127.0.0.1:4000 (PCMU)</div>
+              <div><span class="dim">[22:41:20]</span> [AI] TTS reply streamed via Fish Audio</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features -->
+    <section class="section" id="features">
+      <div class="container">
+        <h2 class="section-title" data-i18n="features_title">Ключевые возможности</h2>
+        <p class="section-sub" data-i18n="features_sub">Всё необходимое для тестирования звонков, сценариев IVR и работы с MicroSIP в одном окне.</p>
+
+        <div class="features-grid">
+          <article class="card">
+            <div class="card-icon ic-orange" aria-hidden="true">🧩</div>
+            <h3 data-i18n="f1_title">Конструктор IVR (Scratch-блоки)</h3>
+            <p data-i18n="f1_desc">
+              Собирайте интерактивные голосовые меню из цветных блоков: события, DTMF-условия, переменные PIN-кодов, голосовая почта, случайные ветки и все SIP-коды ошибок (4xx/5xx/6xx).
+            </p>
+          </article>
+
+          <article class="card">
+            <div class="card-icon ic-blue" aria-hidden="true">🤖</div>
+            <h3 data-i18n="f2_title">ИИ-Ассистент и TTS / Fish Audio</h3>
+            <p data-i18n="f2_desc">
+              Подключайте Gemini, ChatGPT, DeepSeek, Qwen или Claude, генерируйте готовые номера и блоки АТС по описанию и озвучивайте ответы через Windows TTS, ElevenLabs или Fish Audio.
+            </p>
+          </article>
+
+          <article class="card">
+            <div class="card-icon ic-purple" aria-hidden="true">🎛️</div>
+            <h3 data-i18n="f3_title">Саундпад и Нагрузочный тест</h3>
+            <p data-i18n="f3_desc">
+              Подавайте помехи, гудки и DTMF-сигналы прямо в активный звонок, запускайте серии вызовов со случайными номерами или фейковыми email и включайте DSP-эффект «сломанной АТС».
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Changelog -->
+    <section class="section" id="changelog">
+      <div class="container">
+        <div class="release-card">
+          <div class="release-head">
+            <h2 id="releaseTitle" data-i18n="changelog_title">Что нового в последнем релизе</h2>
+            <span class="release-tag-pill" id="releaseTagPill">v2.0 Beta 7.1</span>
+          </div>
+
+          <div class="release-body" id="releaseBody">
+            <p data-i18n="changelog_loading">Загрузка списка изменений с GitHub...</p>
+          </div>
+
+          <div class="release-foot">
+            <span id="releaseMeta">—</span>
+            <a id="releaseAllLink" href="https://github.com/nikitichtopovich7-sys/UltraPbxSimulator/releases" target="_blank" rel="noopener" data-i18n="all_releases">
+              Все релизы на GitHub →
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <span>© UltraPbxSimulator — <span data-i18n="footer_note">локальная виртуальная АТС для Windows</span></span>
+      <a href="https://github.com/nikitichtopovich7-sys/UltraPbxSimulator" target="_blank" rel="noopener">github.com/nikitichtopovich7-sys/UltraPbxSimulator</a>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var RELEASES_API = "https://api.github.com/repos/nikitichtopovich7-sys/UltraPbxSimulator/releases";
+      var RELEASES_FALLBACK_URL = "https://github.com/nikitichtopovich7-sys/UltraPbxSimulator/releases";
+      var DEFAULT_VERSION = "v2.0 Beta 7.1";
+
+      var state = {
+        lang: "ru",
+        releaseName: DEFAULT_VERSION,
+        releaseTag: DEFAULT_VERSION,
+        downloadUrl: RELEASES_FALLBACK_URL,
+        publishedAt: null,
+        prerelease: true,
+        rawBody: null,
+        loadedFromApi: false
+      };
+
+      var i18n = {
+        ru: {
+          page_title: "UltraPbxSimulator — Виртуальная АТС и VoIP-симулятор для Windows",
+          nav_features: "Возможности",
+          nav_preview: "Скриншот",
+          nav_changelog: "Что нового",
+          hero_desc: "Виртуальная АТС и VoIP-симулятор для Windows с ИИ-ассистентом, Scratch-конструктором IVR, TTS / Fish Audio и полной поддержкой MicroSIP.",
+          download_prefix: "Скачать ",
+          meta_os: "Windows 7 / 10 / 11 (.NET 4.x)",
+          meta_sip: "SIP / RTP (PCMU / PCMA)",
+          meta_lang: "RU / UA • Dark Mode",
+          tab_1: "1. Аккаунты",
+          tab_2: "2. Пульт звонков",
+          tab_3: "3. IVR Scratch",
+          tab_4: "4. Монитор",
+          tab_5: "5. ИИ",
+          wave_title: "Активный RTP-поток • PCMU 8000 Hz",
+          sp_title: "Быстрые звуки (Саундпад в линию)",
+          sp_1: "Помехи",
+          sp_2: "Гудки",
+          sp_3: "DTMF",
+          sp_4: "Сброс",
+          features_title: "Ключевые возможности",
+          features_sub: "Всё необходимое для тестирования звонков, сценариев IVR и работы с MicroSIP в одном окне.",
+          f1_title: "Конструктор IVR (Scratch-блоки)",
+          f1_desc: "Собирайте интерактивные голосовые меню из цветных блоков: события, DTMF-условия, переменные PIN-кодов, голосовая почта, случайные ветки и все SIP-коды ошибок (4xx/5xx/6xx).",
+          f2_title: "ИИ-Ассистент и TTS / Fish Audio",
+          f2_desc: "Подключайте Gemini, ChatGPT, DeepSeek, Qwen или Claude, генерируйте готовые номера и блоки АТС по описанию и озвучивайте ответы через Windows TTS, ElevenLabs или Fish Audio.",
+          f3_title: "Саундпад и Нагрузочный тест",
+          f3_desc: "Подавайте помехи, гудки и DTMF-сигналы прямо в активный звонок, запускайте серии вызовов со случайными номерами или фейковыми email и включайте DSP-эффект «сломанной АТС».",
+          changelog_title: "Что нового в последнем релизе",
+          changelog_loading: "Загрузка списка изменений с GitHub...",
+          changelog_fallback: "Не удалось загрузить описание релиза с GitHub API (возможен лимит запросов или нет сети). Актуальную сборку можно скачать на странице релизов.",
+          all_releases: "Все релизы на GitHub →",
+          published: "Опубликовано: ",
+          prerelease_tag: "Pre-release",
+          stable_tag: "Stable",
+          footer_note: "локальная виртуальная АТС для Windows"
+        },
+        ua: {
+          page_title: "UltraPbxSimulator — Віртуальна АТС і VoIP-симулятор для Windows",
+          nav_features: "Можливості",
+          nav_preview: "Скріншот",
+          nav_changelog: "Що нового",
+          hero_desc: "Віртуальна АТС і VoIP-симулятор для Windows із ШІ-асистентом, Scratch-конструктором IVR, TTS / Fish Audio та повною підтримкою MicroSIP.",
+          download_prefix: "Завантажити ",
+          meta_os: "Windows 7 / 10 / 11 (.NET 4.x)",
+          meta_sip: "SIP / RTP (PCMU / PCMA)",
+          meta_lang: "RU / UA • Dark Mode",
+          tab_1: "1. Акаунти",
+          tab_2: "2. Пульт дзвінків",
+          tab_3: "3. IVR Scratch",
+          tab_4: "4. Монітор",
+          tab_5: "5. ШІ",
+          wave_title: "Активний RTP-потік • PCMU 8000 Hz",
+          sp_title: "Швидкі звуки (Саундпад у лінію)",
+          sp_1: "Перешкоди",
+          sp_2: "Гудки",
+          sp_3: "DTMF",
+          sp_4: "Скидання",
+          features_title: "Ключові можливості",
+          features_sub: "Усе необхідне для тестування дзвінків, сценаріїв IVR та роботи з MicroSIP в одному вікні.",
+          f1_title: "Конструктор IVR (Scratch-блоки)",
+          f1_desc: "Збирайте інтерактивні голосові меню з кольорових блоків: події, DTMF-умови, змінні PIN-кодів, голосова пошта, випадкові гілки та всі SIP-коди помилок (4xx/5xx/6xx).",
+          f2_title: "ШІ-Асистент і TTS / Fish Audio",
+          f2_desc: "Підключайте Gemini, ChatGPT, DeepSeek, Qwen або Claude, генеруйте готові номери й блоки АТС за описом та озвучуйте відповіді через Windows TTS, ElevenLabs або Fish Audio.",
+          f3_title: "Саундпад і Навантажувальний тест",
+          f3_desc: "Подавайте перешкоди, гудки й DTMF-сигнали прямо в активний дзвінок, запускайте серії викликів із випадковими номерами чи фейковими email та вмикайте DSP-ефект «зламаної АТС».",
+          changelog_title: "Що нового в останньому релізі",
+          changelog_loading: "Завантаження списку змін із GitHub...",
+          changelog_fallback: "Не вдалося завантажити опис релізу з GitHub API (можливий ліміт запитів або немає мережі). Актуальну збірку можна завантажити на сторінці релізів.",
+          all_releases: "Усі релізи на GitHub →",
+          published: "Опубліковано: ",
+          prerelease_tag: "Pre-release",
+          stable_tag: "Stable",
+          footer_note: "локальна віртуальна АТС для Windows"
+        }
+      };
+
+      function escapeHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function renderInlineMarkdown(text) {
+        var safe = escapeHtml(text);
+        // Inline code
+        safe = safe.replace(/`([^`]+)`/g, "<code>$1</code>");
+        // Bold
+        safe = safe.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+        return safe;
+      }
+
+      function renderMarkdown(md) {
+        if (!md || !md.trim()) {
+          return "<p>" + escapeHtml(i18n[state.lang].changelog_fallback) + "</p>";
+        }
+        var lines = md.replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n");
+        var html = [];
+        var inList = false;
+
+        function closeList() {
+          if (inList) {
+            html.push("</ul>");
+            inList = false;
+          }
+        }
+
+        for (var i = 0; i < lines.length; i++) {
+          var line = lines[i].trim();
+          if (!line) {
+            closeList();
+            continue;
+          }
+          if (line.indexOf("### ") === 0) {
+            closeList();
+            html.push("<h4>" + renderInlineMarkdown(line.slice(4)) + "</h4>");
+          } else if (line.indexOf("## ") === 0) {
+            closeList();
+            html.push("<h3>" + renderInlineMarkdown(line.slice(3)) + "</h3>");
+          } else if (line.indexOf("# ") === 0) {
+            closeList();
+            html.push("<h3>" + renderInlineMarkdown(line.slice(2)) + "</h3>");
+          } else if (line.indexOf("- ") === 0 || line.indexOf("* ") === 0) {
+            if (!inList) {
+              html.push("<ul>");
+              inList = true;
+            }
+            html.push("<li>" + renderInlineMarkdown(line.slice(2)) + "</li>");
+          } else {
+            closeList();
+            html.push("<p>" + renderInlineMarkdown(line) + "</p>");
+          }
+        }
+        closeList();
+        return html.join("\n");
+      }
+
+      function cleanReleaseName(rel) {
+        var raw = (rel && rel.name ? rel.name : "").trim();
+        if (!raw && rel && rel.tag_name) return rel.tag_name;
+        var stripped = raw.replace(/^UltraPbxSimulator[\s\-–—]+/i, "").trim();
+        return stripped || (rel && rel.tag_name) || DEFAULT_VERSION;
+      }
+
+      function applyLanguage() {
+        var dict = i18n[state.lang];
+        document.documentElement.lang = state.lang === "ua" ? "uk" : "ru";
+        document.title = dict.page_title;
+
+        document.getElementById("btnLangRu").classList.toggle("active", state.lang === "ru");
+        document.getElementById("btnLangUa").classList.toggle("active", state.lang === "ua");
+
+        var nodes = document.querySelectorAll("[data-i18n]");
+        for (var i = 0; i < nodes.length; i++) {
+          var key = nodes[i].getAttribute("data-i18n");
+          if (dict[key]) {
+            nodes[i].textContent = dict[key];
+          }
+        }
+
+        // Preserve loaded release name on download button & badges
+        document.getElementById("heroVersionBadge").textContent = state.releaseTag;
+        document.getElementById("btnDownloadText").textContent = dict.download_prefix + state.releaseName;
+        document.getElementById("btnDownload").setAttribute("href", state.downloadUrl);
+
+        var tagPill = document.getElementById("releaseTagPill");
+        tagPill.textContent = state.releaseTag + " • " + (state.prerelease ? dict.prerelease_tag : dict.stable_tag);
+
+        if (state.loadedFromApi) {
+          document.getElementById("releaseBody").innerHTML = renderMarkdown(state.rawBody);
+          if (state.publishedAt) {
+            var locale = state.lang === "ua" ? "uk-UA" : "ru-RU";
+            var dateStr = new Date(state.publishedAt).toLocaleDateString(locale, {
+              year: "numeric",
+              month: "long",
+              day: "numeric"
+            });
+            document.getElementById("releaseMeta").textContent = dict.published + dateStr;
+          }
+        } else if (state.rawBody === "") {
+          document.getElementById("releaseBody").innerHTML = "<p>" + escapeHtml(dict.changelog_fallback) + "</p>";
+          document.getElementById("releaseMeta").textContent = DEFAULT_VERSION;
+        }
+      }
+
+      function fetchLatestRelease() {
+        fetch(RELEASES_API, {
+          headers: { "Accept": "application/vnd.github+json" }
+        })
+          .then(function (resp) {
+            if (!resp.ok) throw new Error("HTTP " + resp.status);
+            return resp.json();
+          })
+          .then(function (list) {
+            if (!Array.isArray(list)) throw new Error("Invalid response");
+            var published = list
+              .filter(function (r) { return r && !r.draft; })
+              .sort(function (a, b) {
+                var da = a.published_at ? Date.parse(a.published_at) : 0;
+                var db = b.published_at ? Date.parse(b.published_at) : 0;
+                return db - da;
+              });
+
+            if (published.length === 0) throw new Error("No releases");
+            var latest = published[0];
+
+            state.releaseTag = latest.tag_name || DEFAULT_VERSION;
+            state.releaseName = cleanReleaseName(latest);
+            state.prerelease = !!latest.prerelease;
+            state.publishedAt = latest.published_at || null;
+            state.rawBody = latest.body || "";
+            state.loadedFromApi = true;
+
+            var zipAsset = null;
+            if (Array.isArray(latest.assets)) {
+              for (var i = 0; i < latest.assets.length; i++) {
+                var a = latest.assets[i];
+                if (a && a.browser_download_url && /\.zip$/i.test(a.browser_download_url)) {
+                  zipAsset = a.browser_download_url;
+                  break;
+                }
+              }
+            }
+            state.downloadUrl = zipAsset || latest.html_url || RELEASES_FALLBACK_URL;
+
+            applyLanguage();
+          })
+          .catch(function () {
+            state.loadedFromApi = false;
+            state.rawBody = "";
+            state.releaseTag = DEFAULT_VERSION;
+            state.releaseName = DEFAULT_VERSION;
+            state.downloadUrl = RELEASES_FALLBACK_URL;
+            applyLanguage();
+          });
+      }
+
+      document.getElementById("btnLangRu").addEventListener("click", function () {
+        state.lang = "ru";
+        applyLanguage();
+      });
+
+      document.getElementById("btnLangUa").addEventListener("click", function () {
+        state.lang = "ua";
+        applyLanguage();
+      });
+
+      applyLanguage();
+      fetchLatestRelease();
+    })();
+  </script>
+</body>
+</html>
